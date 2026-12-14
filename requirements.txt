@@ -1,0 +1,4 @@
+dbt-core>=1.9,<1.10
+dbt-postgres>=1.9,<1.10
+sqlfluff>=3.0,<4.0
+sqlfluff-templater-dbt>=3.0,<4.0

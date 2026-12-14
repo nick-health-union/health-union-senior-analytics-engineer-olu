@@ -1,0 +1,46 @@
+version: '3'
+
+services:
+
+  db:
+    image: postgres:15.1
+    container_name: datastreet_pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: datastreet
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - datastreet_pg:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  pgadmin:
+    container_name: pgadmin_container
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-pgadmin4@pgadmin.org}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+    volumes:
+       - pgadmin:/root/.pgadmin
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+
+  dbt:
+    image: dbt
+    build:
+      context: .
+      dockerfile: dockerfile
+    environment:
+      - TERM=xterm-256color
+    ports:
+      - "8092:8080"
+    volumes:
+      - .:/app
+    depends_on:
+      - db
+    command: "tail -f /dev/null"
+
+volumes:
+  datastreet_pg:
+  pgadmin:

@@ -1,0 +1,56 @@
+name: 'data_challenge'
+version: '3.0'
+config-version: 2
+
+require-dbt-version: ">=1.9.0"
+
+profile: 'challenge'
+
+seed-paths: ["data"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  data_challenge:
+    +quote_columns: false
+    abc_posts:
+      +column_types: &posts_column_types
+        ID: integer
+        post_author: integer
+        post_date: timestamp
+        post_date_gmt: timestamp
+        post_title: varchar(5000)
+        post_excerpt: integer
+        post_status: varchar(20)
+        comment_status: varchar(20)
+        ping_status: varchar(20)
+        post_password: varchar(255)
+        post_name: varchar(200)
+        to_ping: varchar(5000)
+        pinged: varchar(5000)
+        post_modified: timestamp
+        post_modified_gmt: timestamp
+        post_content_filtered: varchar(500)
+        post_parent: integer
+        guid: varchar(255)
+        menu_order: integer
+        post_type: varchar(20)
+        post_mime_type: varchar(100)
+        comment_count: integer
+    aks_posts:
+      +column_types: *posts_column_types
+    alz_posts:
+      +column_types: *posts_column_types
+    cf_posts:
+      +column_types: *posts_column_types
+    macd_posts:
+      +column_types: *posts_column_types
+    site_lookup:
+      +column_types:
+        SITE_ID: integer
+        PREFIX: varchar(10)
+        SITE_NAME: varchar(100)
+        SITE_URL: varchar(100)
+        LAUNCH_DATE: timestamp

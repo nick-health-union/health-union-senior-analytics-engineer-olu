@@ -1,0 +1,12 @@
+.user.yml
+.DS_Store
+.pytest_cache/
+target/
+dbt_packages/
+dbt_modules/
+logs/
+!models/**/logs/
+misc_data/
+*.pyc
+__pycache__/*
+.env
