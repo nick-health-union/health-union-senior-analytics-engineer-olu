@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: wordpress
+    description: Raw WordPress community data for Health Union.
+    schema: raw
+
+    tables:
+      - name: abc_posts
+      - name: aks_posts
+      - name: alz_posts
+      - name: cf_posts
+      - name: macd_posts
+      - name: site_lookup
