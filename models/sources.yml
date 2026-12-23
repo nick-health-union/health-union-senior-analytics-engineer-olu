@@ -2,13 +2,102 @@ version: 2
 
 sources:
   - name: wordpress
-    description: Raw WordPress community data for Health Union.
+    description: Raw WordPress community data for Health Union, loaded by `dbt seed`.
     schema: raw
-
     tables:
       - name: abc_posts
+        description: >
+          WordPress posts table for the abc community. One row per WordPress object, which
+          includes pages, menu items and revisions as well as articles.
+        columns:
+          - name: id
+            description: WordPress ID, unique only within this community.
+            tests: [unique, not_null]
+          - name: post_author
+            tests: [not_null]
+          - name: post_status
+            tests:
+              - not_null
+              - accepted_values:
+                  name: accepted_values_abc_posts_post_status
+                  values: &statuses ['publish', 'inherit', 'draft', 'auto-draft', 'pending', 'trash', 'private', 'future']
+                  config: {severity: warn}
       - name: aks_posts
+        description: >
+          WordPress posts table for the aks community. One row per WordPress object, which
+          includes pages, menu items and revisions as well as articles.
+        columns:
+          - name: id
+            description: WordPress ID, unique only within this community.
+            tests: [unique, not_null]
+          - name: post_author
+            tests: [not_null]
+          - name: post_status
+            tests:
+              - not_null
+              - accepted_values:
+                  name: accepted_values_aks_posts_post_status
+                  values: *statuses
+                  config: {severity: warn}
       - name: alz_posts
+        description: >
+          WordPress posts table for the alz community. One row per WordPress object, which
+          includes pages, menu items and revisions as well as articles.
+        columns:
+          - name: id
+            description: WordPress ID, unique only within this community.
+            tests: [unique, not_null]
+          - name: post_author
+            tests: [not_null]
+          - name: post_status
+            tests:
+              - not_null
+              - accepted_values:
+                  name: accepted_values_alz_posts_post_status
+                  values: *statuses
+                  config: {severity: warn}
       - name: cf_posts
+        description: >
+          WordPress posts table for the cf community. One row per WordPress object, which
+          includes pages, menu items and revisions as well as articles.
+        columns:
+          - name: id
+            description: WordPress ID, unique only within this community.
+            tests: [unique, not_null]
+          - name: post_author
+            tests: [not_null]
+          - name: post_status
+            tests:
+              - not_null
+              - accepted_values:
+                  name: accepted_values_cf_posts_post_status
+                  values: *statuses
+                  config: {severity: warn}
       - name: macd_posts
+        description: >
+          WordPress posts table for the macd community. One row per WordPress object, which
+          includes pages, menu items and revisions as well as articles.
+        columns:
+          - name: id
+            description: WordPress ID, unique only within this community.
+            tests: [unique, not_null]
+          - name: post_author
+            tests: [not_null]
+          - name: post_status
+            tests:
+              - not_null
+              - accepted_values:
+                  name: accepted_values_macd_posts_post_status
+                  values: *statuses
+                  config: {severity: warn}
       - name: site_lookup
+        description: Maps each community prefix to its site name, URL and launch date.
+        columns:
+          - name: site_id
+            tests: [unique, not_null]
+          - name: prefix
+            description: Known issue. 'cd' is listed twice, so this test warns.
+            tests:
+              - not_null
+              - unique:
+                  config: {severity: warn}
