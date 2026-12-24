@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: stg_abc_posts
+    description: All WordPress objects from the abc community, renamed and with placeholder dates set to NULL.
+    columns:
+      - name: post_id
+        tests: [unique, not_null]
+  - name: stg_aks_posts
+    description: All WordPress objects from the aks community, renamed and with placeholder dates set to NULL.
+    columns:
+      - name: post_id
+        tests: [unique, not_null]
+  - name: stg_alz_posts
+    description: All WordPress objects from the alz community, renamed and with placeholder dates set to NULL.
+    columns:
+      - name: post_id
+        tests: [unique, not_null]
+  - name: stg_cf_posts
+    description: All WordPress objects from the cf community, renamed and with placeholder dates set to NULL.
+    columns:
+      - name: post_id
+        tests: [unique, not_null]
+  - name: stg_macd_posts
+    description: All WordPress objects from the macd community, renamed and with placeholder dates set to NULL.
+    columns:
+      - name: post_id
+        tests: [unique, not_null]
+  - name: stg_site_lookup
+    description: One row per community prefix, with the duplicate 'cd' entry removed.
+    columns:
+      - name: community_prefix
+        tests: [unique, not_null]
+      - name: community_name
+        tests: [not_null]

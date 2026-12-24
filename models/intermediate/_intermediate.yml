@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: int_posts_unioned
+    description: All WordPress objects from all five communities. One row per community and post_id.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [community_prefix, post_id]
+
+  - name: int_published_content
+    description: >
+      Live, author-written content. This is the single definition of "published content":
+      status is publish, type is post, story or q_and_a, and it is not a placeholder or test item.
+    columns:
+      - name: post_key
+        tests: [unique, not_null]
+
+  - name: int_author_publish_gaps
+    description: One row per author, community and publishing day, with days since the previous one.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [author_key, published_date]
+    columns:
+      - name: days_since_previous_publish
+        description: NULL on the author's first publishing day.
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 1

@@ -1,0 +1,192 @@
+version: 2
+
+models:
+  - name: dim_communities
+    description: One row per community in the site lookup or the posts data.
+    columns:
+      - name: community_key
+        tests: [unique, not_null]
+      - name: community_prefix
+        tests: [unique, not_null]
+      - name: community_name
+        description: "Shows 'Unknown (prefix)' when the community is missing from the site lookup."
+        tests: [not_null]
+      - name: is_in_site_lookup
+        description: Known issue. cf has posts but no lookup entry, so this test warns.
+        tests:
+          - accepted_values:
+              name: communities_with_posts_are_in_site_lookup
+              values: [true]
+              quote: false
+              config:
+                severity: warn
+                where: has_posts_data
+
+  - name: dim_authors
+    description: >
+      One row per author ID per community. Author IDs are treated as local to each site,
+      so counts of authors across communities may count one person twice.
+    columns:
+      - name: author_key
+        tests: [unique, not_null]
+      - name: community_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_communities')
+              field: community_key
+      - name: author_id
+        description: WordPress user ID. 0 means no author, which should never happen on published content.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 1
+
+  - name: dim_dates
+    description: One row per UTC calendar day.
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+
+  - name: fct_published_posts
+    description: One row per live, author-written item in one community.
+    columns:
+      - name: post_key
+        tests: [unique, not_null]
+      - name: community_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_communities')
+              field: community_key
+      - name: author_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_authors')
+              field: author_key
+      - name: published_date
+        description: UTC date, from post_date_gmt.
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_dates')
+              field: date_day
+      - name: published_at_gmt
+        description: Live content must have a real publish time that is not in the future.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: "'2000-01-01'::TIMESTAMP"
+              max_value: "NOW() AT TIME ZONE 'UTC'"
+      - name: post_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['post', 'story', 'q_and_a']
+      - name: comment_count
+        description: Total comments when the data was extracted. The data does not say when each was made.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+  - name: fct_author_monthly_activity
+    description: >
+      One row per author, community and month, from the author's first published month to the
+      latest month in the data. The latest month (August 2019) is partial.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [author_key, activity_month]
+      - dbt_utils.expression_is_true:
+          expression: "published_count = article_count + story_count + q_and_a_count"
+      - dbt_utils.expression_is_true:
+          expression: "is_gap_month = (published_count = 0)"
+    columns:
+      - name: author_month_key
+        tests: [unique, not_null]
+      - name: author_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_authors')
+              field: author_key
+      - name: community_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_communities')
+              field: community_key
+      - name: activity_month
+        description: First day of the month, in UTC.
+        tests: [not_null]
+      - name: published_count
+        description: Posts, stories and Q&As the author published that month.
+      - name: article_count
+        description: Only items with the WordPress type "post".
+      - name: comment_count
+        description: Comments on items published that month, whenever the comments were made.
+      - name: is_gap_month
+        description: True when the author published nothing that month.
+
+  - name: fct_author_publishing_health
+    description: One row per author per community, with their usual cadence and current status.
+    columns:
+      - name: author_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('dim_authors')
+              field: author_key
+      - name: community_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_communities')
+              field: community_key
+      - name: as_of_date
+        description: Last published date in the data. Statuses are measured from here.
+      - name: median_gap_days
+        description: Typical number of days between publishing days. NULL with only one publishing day.
+      - name: days_since_last_publish
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: publishing_status
+        description: >
+          quiet: at least 30 days silent and at least twice their usual gap.
+          not_enough_history: fewer than 3 publishing days. on_track: everyone else.
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['quiet', 'on_track', 'not_enough_history']
+
+unit_tests:
+  - name: quiet_status_compares_authors_with_their_own_cadence
+    description: A weekly author silent for a month is quiet. A monthly author silent as long is not.
+    model: fct_author_publishing_health
+    given:
+      - input: ref('int_published_content')
+        rows:
+          - {author_key: other, published_date: 2019-08-31}
+      - input: ref('dim_authors')
+        rows:
+          - {author_key: weekly, community_key: c}
+          - {author_key: monthly, community_key: c}
+          - {author_key: new, community_key: c}
+      - input: ref('int_author_publish_gaps')
+        rows:
+          - {author_key: weekly, published_date: 2019-07-18, days_since_previous_publish: null}
+          - {author_key: weekly, published_date: 2019-07-25, days_since_previous_publish: 7}
+          - {author_key: weekly, published_date: 2019-08-01, days_since_previous_publish: 7}
+          - {author_key: monthly, published_date: 2019-06-02, days_since_previous_publish: null}
+          - {author_key: monthly, published_date: 2019-07-02, days_since_previous_publish: 30}
+          - {author_key: monthly, published_date: 2019-08-01, days_since_previous_publish: 30}
+          - {author_key: new, published_date: 2019-06-01, days_since_previous_publish: null}
+    expect:
+      rows:
+        - {author_key: weekly, days_since_last_publish: 30, publishing_status: quiet}
+        - {author_key: monthly, days_since_last_publish: 30, publishing_status: on_track}
+        - {author_key: new, days_since_last_publish: 91, publishing_status: not_enough_history}

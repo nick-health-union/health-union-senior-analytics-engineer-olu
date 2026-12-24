@@ -54,3 +54,24 @@ seeds:
         SITE_NAME: varchar(100)
         SITE_URL: varchar(100)
         LAUNCH_DATE: timestamp
+
+models:
+  data_challenge:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+
+vars:
+  # WordPress post types that count as content an author wrote for readers.
+  authored_content_types: ['post', 'story', 'q_and_a']
+  # An author is "quiet" once they pass BOTH thresholds (see MY_NOTES.md).
+  quiet_min_days: 30
+  quiet_gap_multiplier: 2
+  # Distinct publishing days needed before we judge an author's cadence.
+  min_publish_days_for_cadence: 3
