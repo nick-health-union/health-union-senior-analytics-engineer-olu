@@ -5,4 +5,4 @@ SELECT
     site_url AS community_url,
     launch_date
 
-FROM {{ source('wordpress', 'site_lookup') }}
+FROM {{ source('wordpress', 'site_lookup') }} 
